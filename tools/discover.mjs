@@ -8,7 +8,7 @@ import { execSync } from 'node:child_process';
 
 const SITE = process.env.SITE || 'https://pumpfiction.cc/';
 const DAYS = +(process.env.SCAN_DAYS || 7);
-const LOGS = (process.env.LOG_RPCS || 'https://bsc.api.pocket.network,https://public-bsc.nownodes.io').split(',');
+const LOGS = (process.env.LOG_RPCS || 'https://bsc-rpc.publicnode.com,https://bsc.api.pocket.network').split(',');
 const CALLS = (process.env.RPCS || 'https://bsc-rpc.publicnode.com,https://bsc.api.pocket.network,https://bsc-dataseed.binance.org/').split(',');
 const TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const MULTI = '0xcA11bde05977b3631167028862bE2a173976CA11';
@@ -68,7 +68,7 @@ const from = head - Math.ceil(DAYS * 86400 / spb);
 log('blocks', from, head, 'sec/block', spb.toFixed(3), 'tokens', TK.length, 'cluster', G.size);
 const T = a => '0x' + a.slice(2).padStart(64, '0');
 async function glogs(topics, a, b, depth = 0) {
-  try { return await rpc('logs', 'eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), address: TK.map(t => t.ca), topics }], 4); }
+  try { return await rpc('logs', 'eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), address: TK.map(t => t.ca), topics }], 6); }
   catch (e) { if (b > a && depth < 12) { const m = (a + b) >> 1; return (await glogs(topics, a, m, depth + 1)).concat(await glogs(topics, m + 1, b, depth + 1)); } throw e; }
 }
 async function scan(addrs) {
