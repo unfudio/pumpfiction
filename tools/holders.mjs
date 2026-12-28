@@ -10,7 +10,7 @@ import { execSync } from 'node:child_process';
 const SITE = process.env.SITE || 'https://pumpfiction.cc/';
 const DAYS = +(process.env.SCAN_DAYS || 3);
 const TOP = 200;
-const LOGS = (process.env.LOG_RPCS || 'https://bsc.api.pocket.network,https://public-bsc.nownodes.io').split(',');
+const LOGS = (process.env.LOG_RPCS || 'https://bsc-rpc.publicnode.com,https://bsc.api.pocket.network').split(',');
 const CALLS = (process.env.RPCS || 'https://bsc-rpc.publicnode.com,https://bsc.api.pocket.network,https://bsc-dataseed.binance.org/').split(',');
 const TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
 const MULTI = '0xcA11bde05977b3631167028862bE2a173976CA11';
