@@ -32,7 +32,7 @@ async function rpc(pool, method, params, tries = 8) {
       const r = await jfetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
       if (r.error) throw new Error(JSON.stringify(r.error).slice(0, 160));
       return r.result;
-    } catch (e) { err = e; await sleep(300 * (i + 1)); }
+    } catch (e) { err = e; await sleep(/403|429/.test(e.message) ? 6000 * (i + 1) : 300 * (i + 1)); }
   }
   throw new Error(method + ': ' + (err && err.message));
 }
@@ -67,17 +67,18 @@ const t1 = await bt(head), t0 = await bt(head - 200000), spb = (t1 - t0) / 20000
 const from = head - Math.ceil(DAYS * 86400 / spb);
 log('blocks', from, head, 'sec/block', spb.toFixed(3), 'tokens', TK.length, 'cluster', G.size);
 const T = a => '0x' + a.slice(2).padStart(64, '0');
+let MISS = 0;
 // public nodes accept at most 10 contract addresses per request
 const CAB = []; for (let i = 0; i < TK.length; i += 10) CAB.push(TK.slice(i, i + 10).map(t => t.ca));
 async function glogs(topics, a, b, depth = 0, cas = null) {
   if (!cas) { let all = []; for (const c of CAB) all = all.concat(await glogs(topics, a, b, 0, c)); return all; }
   try { return await rpc('logs', 'eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), address: cas, topics }], 6); }
-  catch (e) { if (b > a && depth < 12) { const m = (a + b) >> 1; return (await glogs(topics, a, m, depth + 1, cas)).concat(await glogs(topics, m + 1, b, depth + 1, cas)); } throw e; }
+  catch (e) { if (b > a && depth < 4 && !/403|429/.test(e.message)) { const m = (a + b) >> 1; return (await glogs(topics, a, m, depth + 1, cas)).concat(await glogs(topics, m + 1, b, depth + 1, cas)); } MISS++; return []; }
 }
 async function scan(addrs) {
   const L = [], STEP = 5000, ranges = []; for (let a = from; a <= head; a += STEP) ranges.push([a, Math.min(head, a + STEP - 1)]);
   const tp = addrs.map(T);
-  await pool(ranges, 6, async ([a, b]) => { for (const topics of [[TOPIC, tp], [TOPIC, null, tp]]) L.push(...await glogs(topics, a, b)); });
+  await pool(ranges, 2, async ([a, b]) => { for (const topics of [[TOPIC, tp], [TOPIC, null, tp]]) L.push(...await glogs(topics, a, b)); });
   const seen = new Set(), out = [];
   for (const l of L) { const id = l.transactionHash + l.logIndex; if (seen.has(id)) continue; seen.add(id);
     const t = BY[l.address.toLowerCase()]; if (!t) continue;
@@ -128,4 +129,4 @@ const sec = b => Math.round(t1 - (head - b) * spb);
 const R = top.map(c => ({ a: c.a, label: c.label, known: c.known, nt: c.nt, toks: Object.fromEntries(Object.entries(c.toks).map(([k, v]) => [k, Math.round(v)])), nIn: c.nIn, nOut: c.nOut, usdIn: Math.round(c.usdIn), usdOut: Math.round(c.usdOut), members: Object.keys(c.members), first: sec(c.b0), last: sec(c.b1), score: +c.score.toFixed(1),
   h2: { ...c.h2, toCand: Object.keys(c.h2.toCand), fromCand: Object.keys(c.h2.fromCand), usdToEx: Math.round(c.h2.usdToEx) }, hold: c.hold, holdUsd: Math.round(c.holdUsd) }));
 const exSum = {}; for (const c of cand.filter(c => c.ex)) exSum[c.label.slice(0, 30)] = { nIn: c.nIn, nOut: c.nOut, usdIn: Math.round(c.usdIn), usdOut: Math.round(c.usdOut) };
-console.log('RESULT ' + JSON.stringify({ days: DAYS, t0: sec(from), t1, hop1: L1.length, nCp: cand.length, top: R, exchanges: exSum }));
+console.log('RESULT ' + JSON.stringify({ miss: MISS, days: DAYS, t0: sec(from), t1, hop1: L1.length, nCp: cand.length, top: R, exchanges: exSum }));
