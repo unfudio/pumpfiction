@@ -67,9 +67,12 @@ const t1 = await bt(head), t0 = await bt(head - 200000), spb = (t1 - t0) / 20000
 const from = head - Math.ceil(DAYS * 86400 / spb);
 log('blocks', from, head, 'sec/block', spb.toFixed(3), 'tokens', TK.length, 'cluster', G.size);
 const T = a => '0x' + a.slice(2).padStart(64, '0');
-async function glogs(topics, a, b, depth = 0) {
-  try { return await rpc('logs', 'eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), address: TK.map(t => t.ca), topics }], 6); }
-  catch (e) { if (b > a && depth < 12) { const m = (a + b) >> 1; return (await glogs(topics, a, m, depth + 1)).concat(await glogs(topics, m + 1, b, depth + 1)); } throw e; }
+// public nodes accept at most 10 contract addresses per request
+const CAB = []; for (let i = 0; i < TK.length; i += 10) CAB.push(TK.slice(i, i + 10).map(t => t.ca));
+async function glogs(topics, a, b, depth = 0, cas = null) {
+  if (!cas) { let all = []; for (const c of CAB) all = all.concat(await glogs(topics, a, b, 0, c)); return all; }
+  try { return await rpc('logs', 'eth_getLogs', [{ fromBlock: hex(a), toBlock: hex(b), address: cas, topics }], 6); }
+  catch (e) { if (b > a && depth < 12) { const m = (a + b) >> 1; return (await glogs(topics, a, m, depth + 1, cas)).concat(await glogs(topics, m + 1, b, depth + 1, cas)); } throw e; }
 }
 async function scan(addrs) {
   const L = [], STEP = 5000, ranges = []; for (let a = from; a <= head; a += STEP) ranges.push([a, Math.min(head, a + STEP - 1)]);
