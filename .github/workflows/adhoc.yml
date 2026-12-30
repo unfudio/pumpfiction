@@ -20,3 +20,4 @@ jobs:
         env:
           HOURS: ${{ inputs.hours }}
           ARG: ${{ inputs.arg }}
+          BSC_RPC_URL: ${{ secrets.BSC_RPC_URL }}
