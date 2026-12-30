@@ -1,0 +1,4 @@
+trader/.env
+trader/state.json
+trader/state.json.tmp
+trader/STOP

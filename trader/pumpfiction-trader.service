@@ -1,0 +1,14 @@
+[Unit]
+Description=Pump Fiction trader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/pumpfiction/trader
+ExecStart=/usr/bin/node trader.mjs
+Restart=always
+RestartSec=15
+User=trader
+
+[Install]
+WantedBy=multi-user.target
