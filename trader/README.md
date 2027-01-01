@@ -19,14 +19,9 @@
 Нужен сервер вне США с постоянным IP и Node.js 20 или новее.
 
 ```bash
-sudo useradd -r -m trader
-sudo git clone https://github.com/unfudio/pumpfiction /opt/pumpfiction
-sudo chown -R trader /opt/pumpfiction/trader
-cd /opt/pumpfiction/trader
-sudo -u trader cp .env.example .env
-sudo -u trader nano .env          # ключи, сумма, плечо
-sudo chmod 600 .env
-sudo -u trader node trader.mjs check
+curl -fsSL https://raw.githubusercontent.com/unfudio/pumpfiction/main/trader/install.sh | sudo bash
+sudo nano /opt/pumpfiction/trader/.env          # ключи, сумма, плечо
+cd /opt/pumpfiction/trader && sudo -u trader node trader.mjs check
 ```
 
 `check` ничего не открывает. Он показывает, отвечает ли Binance, работает ли ключ, сколько USDT на фьючерсном счете и по каким токенам платформы есть подходящий фьючерс.
